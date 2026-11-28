@@ -2,20 +2,11 @@ import sys
 import os
 import shutil
 
-# Add build directory to path
-sys.path.append(os.path.abspath("build"))
+import pytest
 
-try:
-    import t81_python
-except ImportError:
-    # try looking in lib folder inside build if cmake puts it there
-    # On linux it might be directly in build or build/lib
-    sys.path.append(os.path.abspath("build/lib"))
-    try:
-        import t81_python
-    except ImportError:
-        print("Could not import t81_python module. Make sure to build it first.")
-        sys.exit(1)
+for _p in ("build", os.path.join("build", "lib")):
+    sys.path.append(os.path.abspath(_p))
+t81_python = pytest.importorskip("t81_python", reason="t81_python bindings not built (requires pybind11)")
 
 def test_canonfs_in_memory():
     print("Testing In-Memory Driver...")

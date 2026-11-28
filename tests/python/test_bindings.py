@@ -1,10 +1,11 @@
 import sys
 import os
 
-# Add build directory to path
-sys.path.append(os.path.abspath("build"))
+import pytest
 
-import t81_python
+for _p in ("build", os.path.join("build", "lib")):
+    sys.path.append(os.path.abspath(_p))
+t81_python = pytest.importorskip("t81_python", reason="t81_python bindings not built (requires pybind11)")
 
 def test_t81int():
     a = t81_python.T81Int(42)
