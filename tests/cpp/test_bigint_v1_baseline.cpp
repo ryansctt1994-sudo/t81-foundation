@@ -14,8 +14,8 @@ void test_canonical_invariants() {
   assert(a.to_string() == "0");
 
   [[maybe_unused]] T81BigInt b = T81BigInt::from_i64(81);
-  // 81 in base 81 is 1.0 (MSB first)
-  assert(b.to_string() == "1.0");
+  assert(b.to_string() == "81");
+  assert(b.to_base81_string() == "10");
 
   [[maybe_unused]] T81BigInt c = b - b;
   assert(c.is_zero());
@@ -37,7 +37,8 @@ void test_carries_and_borrows() {
   T81BigInt a(80);
   T81BigInt b(1);
   [[maybe_unused]] T81BigInt c = a + b;
-  assert(c.to_string() == "1.0");
+  assert(c.to_string() == "81");
+  assert(c.to_base81_string() == "10");
 
   [[maybe_unused]] T81BigInt d = c - b;
   assert(d == a);
@@ -45,7 +46,8 @@ void test_carries_and_borrows() {
   [[maybe_unused]] T81BigInt e = T81BigInt::from_i64(-1);
   [[maybe_unused]] T81BigInt f = T81BigInt::from_i64(-80);
   [[maybe_unused]] T81BigInt g = e + f;
-  assert(g.to_string() == "-1.0");
+  assert(g.to_string() == "-81");
+  assert(g.to_base81_string() == "-10");
 }
 
 void test_long_division() {

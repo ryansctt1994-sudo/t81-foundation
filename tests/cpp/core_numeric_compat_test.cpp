@@ -14,7 +14,10 @@ int main() {
   assert(a.canonical().to_int64() == 123);
 
   const BigInt b(77);
-  assert(BigInt::add(a, b).to_string() == "2.38");
+  const BigInt sum = BigInt::add(a, b);
+  assert(sum.value() == 200);
+  assert(sum.to_string() == "200");
+  assert(sum.canonical().to_base81_string() == "2c");
   assert(BigInt::sub(a, b).value() == 46);
   assert(BigInt::mul(BigInt(9), BigInt(9)).value() == 81);
 
