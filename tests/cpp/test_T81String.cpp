@@ -36,11 +36,11 @@ int main() {
 
   // String view access
   [[maybe_unused]] std::string_view sv = hello.sv();
-  assert(sv == "HELLO");  // Should be normalized to uppercase
+  assert(sv == "Hello");
 
-  // String operations
-  T81String str("ABC");
-  assert(str.length() == 3);
+  // Printable bytes are preserved and nonprintable bytes become spaces.
+  const T81String mixed("aZ 42!?~\t\n");
+  assert(mixed.sv() == "aZ 42!?~  ");
 
   std::cout << "All T81String tests PASSED!\n";
   return 0;

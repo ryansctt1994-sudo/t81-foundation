@@ -2,20 +2,11 @@
  * @file T81String.hpp
  * @brief T81String — variable-length text for the T81 stack.
  *
- * Design (current implementation):
- *   • Logical alphabet: 27 symbols (A–Z plus space).
- *   • Storage: normalized ASCII string (A–Z + ' '), future-compatible with
- *     ternary/tryte packing.
- *   • Provides construction from C-style strings and std::string_view,
- *     concatenation, comparison, hashing, and a "_t81" user-defined literal.
+ * Stores printable ASCII, preserving case, digits, and punctuation.
+ * Input bytes outside the printable ASCII range (0x20–0x7E) become spaces.
+ * Supports concatenation, comparison, hashing, and the "_t81" literal.
  *
- * Notes:
- *   • All input is normalized to uppercase and non-[A–Z ] characters are
- *     mapped to space.
- *   • The previous bit-packed implementation had multiple correctness issues
- *     (insufficient bits per symbol, dangling string_view). This version
- *     prioritizes correctness and clean semantics; ternary packing can be
- *     added beneath the same API later.
+ * The alphabet helpers are based on a 27-symbol alphabet (A–Z plus space).
  */
 
 #pragma once
@@ -36,7 +27,7 @@
 namespace t81 {
 
 // ======================================================================
-// T81String – normalized ASCII over a 27-symbol alphabet
+// T81String – printable ASCII storage
 // ======================================================================
 class T81String {
 public:
@@ -48,13 +39,11 @@ private:
                                                      'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R',
                                                      'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', ' '};
 
-  // Invariant:
-  //   • storage_ contains only characters from kAlphabet (A–Z and ' ').
+  // Invariant: storage_ contains only printable ASCII.
   ::std::string storage_;
 
   static constexpr char normalize_char(char c) noexcept {
-    // Allow all printable ASCII for now to support string handling of numbers etc.
-    // Ideally restricted to Base81 alphabet, but for std::text we need more.
+    // Preserve printable ASCII for std::text operations.
     if (c >= 32 && c <= 126) {
       return c;
     }
