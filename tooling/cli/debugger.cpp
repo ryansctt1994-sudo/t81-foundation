@@ -208,8 +208,8 @@ void Debugger::print_registers() {
   std::cout << "Registers:\n";
   // Print common registers
   for (int i = 0; i < 9; ++i) {
-    std::cout << "  R" << std::setw(2) << std::left << i << ": " << state.contexts[0].registers[i]
-              << "\n";
+    // No alignment manipulators: std::left persisted on the stream and misaligned later output.
+    std::cout << "  R" << i << ": " << state.contexts[0].registers[i] << "\n";
   }
   // Print non-zero others
   for (int i = 9; i < 243; ++i) {
@@ -305,13 +305,13 @@ void Debugger::print_tier_state(std::optional<int> tier_filter) {
     for (const auto& frame : ctx.tier2_frames) {
       if (frame.sealed) ++sealed;
     }
-    std::cout << "  Tier2 reflective: frames=" << ctx.tier2_frames.size()
-              << ", sealed=" << sealed << "\n";
+    std::cout << "  Tier2 reflective: frames=" << ctx.tier2_frames.size() << ", sealed=" << sealed
+              << "\n";
   }
   if (should_print_tier(tier_filter, 3)) {
     std::cout << "  Tier3 recursive: depth=" << ctx.tier3_recursor.current_depth << "/"
-              << ctx.tier3_recursor.max_depth
-              << ", proofs=" << ctx.tier3_recursor.proofs.size() << "\n";
+              << ctx.tier3_recursor.max_depth << ", proofs=" << ctx.tier3_recursor.proofs.size()
+              << "\n";
   }
   if (should_print_tier(tier_filter, 4)) {
     std::cout << "  Tier4 distributed: tick=" << state.tier4_state.vector.global_tick

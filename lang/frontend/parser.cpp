@@ -1632,11 +1632,15 @@ std::unique_ptr<GenericTypeExpr> Parser::parse_generic_type(Token name) {
   size_t param_count = 0;
   std::string_view type_name{name.lexeme};
 
+  // An empty list "[]" is parsed here and rejected by the semantic analyzer with
+  // "Generic type requires at least one parameter." (its existing diagnostic).
   // First parameter can be a type or an expression (for types like T81Fixed).
-  if (is_type_start()) {
-    parameters[param_count++] = type();
-  } else {
-    parameters[param_count++] = expression();
+  if (!check(TokenType::RBracket)) {
+    if (is_type_start()) {
+      parameters[param_count++] = type();
+    } else {
+      parameters[param_count++] = expression();
+    }
   }
 
   // Subsequent parameters are constant value expressions (structural-result types are treated

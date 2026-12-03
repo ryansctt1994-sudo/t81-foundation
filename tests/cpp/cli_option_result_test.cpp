@@ -52,10 +52,10 @@ int main() {
             let second: Option[i32] = None;
             let ok_result: Result[i32, T81String] = Ok(10);
             let err_result: Result[i32, T81String] = Err("boom");
-            [[maybe_unused]] let first_total= option_match(first);
-            [[maybe_unused]] let second_total= option_match(second);
-            [[maybe_unused]] let ok_total= result_match(ok_result);
-            [[maybe_unused]] let err_total= result_match(err_result);
+            let first_total= option_match(first);
+            let second_total= option_match(second);
+            let ok_total= result_match(ok_result);
+            let err_total= result_match(err_result);
             return first_total + second_total + ok_total + err_total;
         }
     )";
