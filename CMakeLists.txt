@@ -1021,6 +1021,11 @@ target_link_libraries(axion_policy_segment_event_test PRIVATE t81_isa t81_vm)
   target_link_libraries(axion_instruction_counter_test PRIVATE t81_core t81_vm)
   add_executable(vm_axion_trace_reasons_opt_out_test tests/cpp/vm_axion_trace_reasons_opt_out_test.cpp)
   target_link_libraries(vm_axion_trace_reasons_opt_out_test PRIVATE t81_core t81_vm)
+  add_executable(axion_policy_limit_boundaries_test tests/cpp/axion_policy_limit_boundaries_test.cpp)
+  target_link_libraries(axion_policy_limit_boundaries_test PRIVATE t81_core t81_vm)
+  add_executable(vm_register_bounds_and_metawrite_gate_test
+                 tests/cpp/vm_register_bounds_and_metawrite_gate_test.cpp)
+  target_link_libraries(vm_register_bounds_and_metawrite_gate_test PRIVATE t81_core t81_vm)
 
   add_executable(e2e_match_expression_test tests/cpp/e2e_match_expression_test.cpp)
   target_link_libraries(e2e_match_expression_test PRIVATE t81_lang_frontend t81_isa t81_vm)
@@ -1414,6 +1419,8 @@ target_link_libraries(axion_policy_segment_event_test PRIVATE t81_isa t81_vm)
     axion_nested_guard_test
     axion_instruction_counter_test
     vm_axion_trace_reasons_opt_out_test
+    axion_policy_limit_boundaries_test
+    vm_register_bounds_and_metawrite_gate_test
     canonfs_axion_trace_test
     t81_tier4_test
     t81_tier5_test
