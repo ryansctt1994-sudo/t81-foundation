@@ -2,6 +2,7 @@
 #include <pybind11/stl.h>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <string>
 #include "t81/canonfs/canon_driver.hpp"
@@ -22,6 +23,22 @@
 
 namespace py = pybind11;
 using namespace t81;
+
+namespace {
+// The frontend's entry stub is `LoadImm addr; Call main; Pop <dest>; Halt`, where
+// <dest> is an allocated register (not a fixed ABI register). Recover it from the
+// emitted program so callers can read main's return value.
+std::optional<int> entry_result_register(const tisc::Program& program) {
+  for (std::size_t i = 0; i < program.insns.size(); ++i) {
+    if (program.insns[i].opcode != tisc::Opcode::Halt) continue;
+    if (i > 0 && program.insns[i - 1].opcode == tisc::Opcode::Pop) {
+      return program.insns[i - 1].a;
+    }
+    return std::nullopt;
+  }
+  return std::nullopt;
+}
+}  // namespace
 
 PYBIND11_MODULE(t81_python, m) {
   m.doc() = "T81 Foundation Python Bindings";
@@ -152,7 +169,11 @@ PYBIND11_MODULE(t81_python, m) {
       .def("size", &T729IntTensor::size);
 
   // Bind TISC Program
-  py::class_<tisc::Program>(m, "Program").def(py::init<>());
+  py::class_<tisc::Program>(m, "Program")
+      .def(py::init<>())
+      .def_property_readonly("entry_result_register", &entry_result_register,
+                             "Register holding main's return value after run_to_halt(), "
+                             "or None if the program has no main entry stub.");
 
   // Bind HanoiVM
   py::class_<vm::IVirtualMachine>(m, "HanoiVM")
@@ -243,7 +264,9 @@ PYBIND11_MODULE(t81_python, m) {
 
     auto& state = vm->state();
     if (state.contexts.empty()) throw std::runtime_error("VM state invalid");
-    return state.contexts[state.current_context].registers[0];
+    const auto result_reg = entry_result_register(program);
+    if (!result_reg) throw std::runtime_error("Program has no main entry point");
+    return state.contexts[state.current_context].registers[*result_reg];
   });
 
   // Bind CanonFS
