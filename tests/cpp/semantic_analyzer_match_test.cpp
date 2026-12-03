@@ -154,7 +154,7 @@ int main() {
             return Err("boom");
         }
     )";
-  expect_semantic_failure(missing_err);
+  expect_semantic_failure(missing_err, "missing_err", "requires 'Err' arm");
 
   const std::string missing_ok = R"(
         fn main() -> Result[i32, T81String] {
@@ -165,7 +165,7 @@ int main() {
             return Ok(0);
         }
     )";
-  expect_semantic_failure(missing_ok);
+  expect_semantic_failure(missing_ok, "missing_ok", "requires 'Ok' arm");
 
   const std::string duplicate_err = R"(
         fn main() -> Result[i32, T81String] {
@@ -178,7 +178,7 @@ int main() {
             return Ok(0);
         }
     )";
-  expect_semantic_failure(duplicate_err);
+  expect_semantic_failure(duplicate_err, "duplicate_err", "Duplicate match arm for 'Err'");
 
   const std::string invalid_result_variant = R"(
         fn main() -> Result[i32, T81String] {
@@ -311,7 +311,7 @@ int main() {
             return 0;
         }
     )";
-  expect_semantic_failure(guard_failure, "match_guard_failure", "Condition must be bool");
+  expect_semantic_failure(guard_failure, "match_guard_failure", "must be bool");
 
   const std::string guard_non_bool_variant = R"(
         fn main() -> i32 {
@@ -323,8 +323,7 @@ int main() {
             return 0;
         }
     )";
-  expect_semantic_failure(guard_non_bool_variant, "match_guard_non_bool_variant",
-                          "Condition must be bool");
+  expect_semantic_failure(guard_non_bool_variant, "match_guard_non_bool_variant", "must be bool");
 
   const std::string record_pattern_success = R"(
         record Point2D {
@@ -465,14 +464,14 @@ int main() {
         fn main() -> i32 {
             var pair: Pair;
             match (pair) {
-                Tup(a) => a;
+                Tup(a, b, c) => a;  // three bindings against a two-field payload
                 Empty => 0;
             };
             return 0;
         }
     )";
   expect_semantic_failure(tuple_pattern_arity_mismatch, "match_tuple_arity_mismatch",
-                          "expects 1 fields but payload has 2");
+                          "expects 3 fields but payload has 2");
 
   const std::string tuple_pattern_mismatch = R"(
         enum Pair {

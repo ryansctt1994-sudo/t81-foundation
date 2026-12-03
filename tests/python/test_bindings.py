@@ -1,10 +1,11 @@
 import sys
 import os
 
-# Add build directory to path
-sys.path.append(os.path.abspath("build"))
+import pytest
 
-import t81_python
+for _p in ("build", os.path.join("build", "lib")):
+    sys.path.append(os.path.abspath(_p))
+t81_python = pytest.importorskip("t81_python", reason="t81_python bindings not built (requires pybind11)")
 
 def test_t81int():
     a = t81_python.T81Int(42)
@@ -29,12 +30,15 @@ def test_vm():
         return x + y;
     }
     """
-    # Use the new compile_and_run helper
+    assert t81_python.compile_and_run(source) == 30
+
     vm_temp = t81_python.make_interpreter_vm()
     program = t81_python.compile(source)
+    ret_reg = program.entry_result_register
+    assert ret_reg is not None
     vm_temp.load_program(program)
     vm_temp.run_to_halt()
-    result = vm_temp.get_register(0)
+    result = vm_temp.get_register(ret_reg)
     print(f"VM result: {result}")
     print("Trace:")
     for t in vm_temp.trace:
@@ -53,8 +57,8 @@ def test_vm():
     assert vm.get_register(1) == 100
 
     vm.run_to_halt()
-    print(f"R0 after run: {vm.get_register(0)}")
-    assert vm.get_register(0) == 30
+    print(f"R{ret_reg} after run: {vm.get_register(ret_reg)}")
+    assert vm.get_register(ret_reg) == 30
 
     # Check axion log for mutation
     print("Axion Log:")
@@ -63,6 +67,13 @@ def test_vm():
 
     mutation_found = any("register mutation R1" in entry for entry in vm.axion_log)
     assert mutation_found
+
+def test_compile_and_run_without_main_raises():
+    program = t81_python.compile("fn helper() -> i32 { return 1; }")
+    assert program.entry_result_register is None
+    with pytest.raises(RuntimeError, match="no main entry point"):
+        t81_python.compile_and_run("fn helper() -> i32 { return 1; }")
+
 
 if __name__ == "__main__":
     test_t81int()

@@ -712,8 +712,12 @@ Type Type::constant(std::string repr) {
 
 bool Type::operator==(const Type& other) const {
   if (kind != other.kind) return false;
-  if (kind == Kind::Custom || kind == Kind::Constant) {
+  if (kind == Kind::Constant) {
     return custom_name == other.custom_name;
+  }
+  if (kind == Kind::Custom) {
+    // Parameters matter for user-defined generics: Box[i32, 4] != Box[i32, 5].
+    return custom_name == other.custom_name && params == other.params;
   }
   return params == other.params;
 }
@@ -1310,6 +1314,14 @@ std::string SemanticAnalyzer::type_to_string(const Type& type) const {
       break;
     case Type::Kind::Custom:
       result = type.custom_name;
+      if (!type.params.empty()) {
+        result += "[";
+        for (size_t i = 0; i < type.params.size(); ++i) {
+          if (i > 0) result += ", ";
+          result += type_to_string(type.params[i]);
+        }
+        result += "]";
+      }
       break;
     case Type::Kind::Unknown:
       result = "<unknown>";
@@ -2204,10 +2216,34 @@ std::any SemanticAnalyzer::visit(const CallExpr& expr) {
     }
   }
 
+  // Option/Result constructors propagate their contextual payload type to the
+  // argument, so nested constructors such as Some(Ok(Some(5))) see the
+  // Result/Option context they need.
+  std::optional<Type> constructor_arg_context;
+  if (expr.arguments.size() == 1) {
+    if (auto name = qualified_call_name(*expr.callee); name.has_value()) {
+      const Type* outer = current_expected_type();
+      if (outer && !outer->params.empty()) {
+        if (*name == "Some" && outer->kind == Type::Kind::Option) {
+          constructor_arg_context = outer->params[0];
+        } else if (*name == "Ok" && outer->kind == Type::Kind::Result) {
+          constructor_arg_context = outer->params[0];
+        } else if (*name == "Err" && outer->kind == Type::Kind::Result &&
+                   outer->params.size() > 1) {
+          constructor_arg_context = outer->params[1];
+        }
+      }
+    }
+  }
+
   std::vector<Type> arg_types;
   arg_types.reserve(expr.arguments.size());
   for (const auto& arg : expr.arguments) {
-    arg_types.push_back(evaluate_expression(*arg));
+    const Type* arg_expected =
+        constructor_arg_context.has_value() && constructor_arg_context->kind != Type::Kind::Unknown
+            ? &*constructor_arg_context
+            : nullptr;
+    arg_types.push_back(evaluate_expression(*arg, arg_expected));
   }
 
   auto render_function_signature = [&](std::string_view name, const std::vector<Type>& params,
@@ -3338,7 +3374,6 @@ std::any SemanticAnalyzer::visit(const CallExpr& expr) {
         return make_error_type();
       }
       if (arg_types[0].kind != Type::Kind::Map) {
-        std::cerr << "DEBUG: map_put arg0 kind=" << (int)arg_types[0].kind << " Map=" << (int)Type::Kind::Map << std::endl;
         error(call_token, "std.collections.map_put expects a Map first argument.");
         return make_error_type();
       }
@@ -4071,6 +4106,7 @@ std::any SemanticAnalyzer::visit(const MatchExpr& expr) {
   bool structural_error = false;
   std::unordered_set<std::string> seen_variants;
   std::unordered_set<std::string> variants_with_no_guard;
+  std::unordered_set<std::string> unguarded_arm_shapes;
   std::vector<MatchMetadata::ArmInfo> arm_infos;
 
   for (const auto& arm : expr.arms) {
@@ -4088,7 +4124,19 @@ std::any SemanticAnalyzer::visit(const MatchExpr& expr) {
     if (name == "Err") saw_err = true;
     bool has_guard = arm.guard != nullptr;
     if (!has_guard) {
-      if (!variants_with_no_guard.insert(name).second) {
+      // Key duplicates on the pattern shape, not just the outer variant name:
+      // Nested(Data(v)) and Nested(Empty) cover different values. Bindings,
+      // tuples and records are catch-alls for their position.
+      std::function<std::string(const MatchPattern&)> pattern_key =
+          [&](const MatchPattern& pattern) -> std::string {
+        if (pattern.kind != MatchPattern::Kind::Variant) return "_";
+        std::string key(pattern.variant_name.lexeme);
+        if (pattern.variant_payload) key += "(" + pattern_key(*pattern.variant_payload) + ")";
+        return key;
+      };
+      variants_with_no_guard.insert(name);  // read by the exhaustiveness check below
+      const std::string arm_key = name + "/" + pattern_key(arm.pattern);
+      if (!unguarded_arm_shapes.insert(arm_key).second) {
         error(arm.keyword, "Duplicate match arm for '" + name + "' without a guard.");
         structural_error = true;
       }
@@ -4662,6 +4710,11 @@ std::any SemanticAnalyzer::visit(const GenericTypeExpr& expr) {
   auto type_from_expr = [&](const Expr* raw) -> std::optional<Type> {
     if (!raw) return std::nullopt;
     if (auto* variable = dynamic_cast<const VariableExpr*>(raw)) {
+      // Alias parameters bound in the active environment (types or constants) win.
+      if (_current_type_env) {
+        auto bound = _current_type_env->find(std::string(variable->name.lexeme));
+        if (bound != _current_type_env->end()) return bound->second;
+      }
       Type type = type_from_token(variable->name);
       if (type.kind != Type::Kind::Unknown && type.kind != Type::Kind::Constant) {
         return type;
@@ -4679,7 +4732,9 @@ std::any SemanticAnalyzer::visit(const GenericTypeExpr& expr) {
 
     const Expr& raw = *expr.params[i];
     if (auto* type_expr = dynamic_cast<const TypeExpr*>(&raw)) {
-      params.push_back(analyze_type_expr(*type_expr));
+      // Keep the active environment: analyze_type_expr(expr) alone would reset it,
+      // so alias parameters (e.g. T in "type Box[T, N] = Tensor[T, N]") stayed unbound.
+      params.push_back(analyze_type_expr(*type_expr, _current_type_env));
       continue;
     }
 

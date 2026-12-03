@@ -47,11 +47,35 @@ void test_compat_api() {
   assert(T81BigInt::cmp(a, b) == -1);
 }
 
+// Regression: adding two large negative single-limb values went through the
+// near-capacity fallback, which dropped the sign. Found by fuzz_bigint_libfuzzer
+// once assertions were enabled. Operands are from the minimized crash input.
+static T81BigInt from_decimal(const std::string& s) {
+  T81BigInt r(0), ten(10);
+  const bool neg = !s.empty() && s[0] == '-';
+  for (size_t i = neg ? 1 : 0; i < s.size(); ++i) r = r * ten + T81BigInt(s[i] - '0');
+  return neg ? -r : r;
+}
+
+void test_large_negative_single_limb_add() {
+  const T81BigInt x = from_decimal("78535695123576131511604129198621932836");
+  const T81BigInt y = from_decimal("98195604137696590602404830391080981877");
+  const std::string sum = "176731299261272722114008959589702914713";
+  assert((x + y).to_string() == sum);
+  T81BigInt neg_sum = (-x) + (-y);
+  assert(neg_sum.is_negative());
+  assert(neg_sum.to_string() == "-" + sum);
+  assert(((-x) - y) == neg_sum);
+  assert((neg_sum + x + y).is_zero());
+  (void)neg_sum;
+}
+
 int main() {
   test_division_features();
   test_gcd_features();
   test_string_features();
   test_compat_api();
+  test_large_negative_single_limb_add();
   std::cout << "Robust BigInt Features Tests Passed" << std::endl;
   return 0;
 }

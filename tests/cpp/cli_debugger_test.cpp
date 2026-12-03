@@ -46,12 +46,11 @@ void create_dummy_tisc(const std::filesystem::path& path) {
 
 void create_memory_tisc(const std::filesystem::path& path) {
   t81::tisc::Program prog;
-  // R1 = 100 (addr)
   // R2 = 42 (val)
-  // Store [R1] = R2
-  prog.insns.push_back({t81::tisc::Opcode::LoadImm, 1, 100, 0});
+  // Store: memory[a] = R[b], where a is an immediate address. (The original
+  // encoding {Store, 2, 1, 0} wrote R1 to address 2, so memory[100] never changed.)
   prog.insns.push_back({t81::tisc::Opcode::LoadImm, 2, 42, 0});
-  prog.insns.push_back({t81::tisc::Opcode::Store, 2, 1, 0});
+  prog.insns.push_back({t81::tisc::Opcode::Store, 100, 2, 0});
   prog.insns.push_back({t81::tisc::Opcode::Halt, 0, 0, 0});
   t81::tisc::save_program(prog, path.string());
 }

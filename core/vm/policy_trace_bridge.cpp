@@ -15,7 +15,8 @@ t81::axion::SyscallContext make_syscall_context(const State& state, std::size_t 
                                                 std::string_view payload, std::size_t pc,
                                                 t81::tisc::Opcode opcode,
                                                 std::size_t instruction_count,
-                                                std::optional<std::size_t> instruction_override) {
+                                                std::optional<std::size_t> instruction_override,
+                                                bool include_trace_reasons) {
   t81::axion::SyscallContext sys_ctx;
   sys_ctx.caller.assign(caller);
   sys_ctx.syscall.assign(syscall);
@@ -38,9 +39,11 @@ t81::axion::SyscallContext make_syscall_context(const State& state, std::size_t 
   sys_ctx.reflection_count = state.reflection_count;
   sys_ctx.meta_write_count = state.meta_write_count;
   sys_ctx.policy = state.policy ? &*state.policy : nullptr;
-  sys_ctx.trace_reasons.reserve(state.axion_log.size());
-  for (const auto& entry : state.axion_log) {
-    sys_ctx.trace_reasons.push_back(entry.verdict.reason);
+  if (include_trace_reasons) {
+    sys_ctx.trace_reasons.reserve(state.axion_log.size());
+    for (const auto& entry : state.axion_log) {
+      sys_ctx.trace_reasons.push_back(entry.verdict.reason);
+    }
   }
   return sys_ctx;
 }

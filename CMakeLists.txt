@@ -66,9 +66,9 @@ endif()
 
 # Global compiler flags (ANSI warnings for GCC/Clang; use /W4 for MSVC)
 if(MSVC)
-    add_compile_options(/W4 /O2 /DNDEBUG /WX)
+    add_compile_options(/W4 /O2 /WX)
 else()
-    add_compile_options(-Wall -Wextra -Wpedantic -O3 -DNDEBUG)
+    add_compile_options(-Wall -Wextra -Wpedantic -O3)
 endif()
 
 if(MSVC)
@@ -316,15 +316,18 @@ endif()
 add_executable(canonfs_trace_demo examples/canonfs_trace_demo.cpp)
 target_link_libraries(canonfs_trace_demo PRIVATE t81_core t81_axion)
 
+add_executable(complex_demo examples/complex_demo.cpp)
+target_link_libraries(complex_demo PRIVATE t81_core asio)
+
+endif()
+
+# Registered by the T81_BUILD_TESTS ctest list; must not depend on T81_BUILD_EXAMPLES.
+if(T81_BUILD_TESTS)
 add_executable(axion_nested_guard_test tests/cpp/axion_nested_guard_test.cpp)
 target_link_libraries(axion_nested_guard_test PRIVATE t81_tool_cli t81_vm)
 
 add_executable(e2e_axion_trace_test tests/cpp/e2e_axion_trace_test.cpp)
 target_link_libraries(e2e_axion_trace_test PRIVATE t81_tool_cli t81_vm)
-
-add_executable(complex_demo examples/complex_demo.cpp)
-target_link_libraries(complex_demo PRIVATE t81_core asio)
-
 endif()
 
 # =============================================================================
@@ -389,6 +392,9 @@ if(T81_BUILD_TESTS)
 
   add_executable(fuzz_bigint_libfuzzer tests/cpp/fuzz_bigint_libfuzzer.cpp)
   target_link_libraries(fuzz_bigint_libfuzzer PRIVATE t81_core)
+
+  add_executable(fuzz_bigint_props tests/cpp/fuzz_bigint_props.cpp)
+  target_link_libraries(fuzz_bigint_props PRIVATE t81_core)
 
   add_executable(t81_fraction_properties_test tests/cpp/fraction_properties_test.cpp)
   target_link_libraries(t81_fraction_properties_test PRIVATE t81_core)
@@ -1016,6 +1022,13 @@ target_link_libraries(axion_policy_segment_event_test PRIVATE t81_isa t81_vm)
 
   add_executable(axion_instruction_counter_test tests/cpp/axion_instruction_counter_test.cpp)
   target_link_libraries(axion_instruction_counter_test PRIVATE t81_core t81_vm)
+  add_executable(vm_axion_trace_reasons_opt_out_test tests/cpp/vm_axion_trace_reasons_opt_out_test.cpp)
+  target_link_libraries(vm_axion_trace_reasons_opt_out_test PRIVATE t81_core t81_vm)
+  add_executable(axion_policy_limit_boundaries_test tests/cpp/axion_policy_limit_boundaries_test.cpp)
+  target_link_libraries(axion_policy_limit_boundaries_test PRIVATE t81_core t81_vm)
+  add_executable(vm_register_bounds_and_metawrite_gate_test
+                 tests/cpp/vm_register_bounds_and_metawrite_gate_test.cpp)
+  target_link_libraries(vm_register_bounds_and_metawrite_gate_test PRIVATE t81_core t81_vm)
 
   add_executable(e2e_match_expression_test tests/cpp/e2e_match_expression_test.cpp)
   target_link_libraries(e2e_match_expression_test PRIVATE t81_lang_frontend t81_isa t81_vm)
@@ -1233,6 +1246,7 @@ target_link_libraries(axion_policy_segment_event_test PRIVATE t81_isa t81_vm)
     t81_bigint_gcd_divmod_property_test
     t81_bigint_modular_inverse_test
     fuzz_bigint_libfuzzer
+    fuzz_bigint_props
     t81_fraction_properties_test
     t81_core_numeric_compat_test
     t81_core_bigint_compat_properties_test
@@ -1408,6 +1422,9 @@ target_link_libraries(axion_policy_segment_event_test PRIVATE t81_isa t81_vm)
     axion_enum_guard_test
     axion_nested_guard_test
     axion_instruction_counter_test
+    vm_axion_trace_reasons_opt_out_test
+    axion_policy_limit_boundaries_test
+    vm_register_bounds_and_metawrite_gate_test
     canonfs_axion_trace_test
     t81_tier4_test
     t81_tier5_test
@@ -1797,3 +1814,24 @@ endif()
 add_executable(t81_graph_algorithms_test tests/cpp/test_T81Graph_algorithms.cpp)
 target_link_libraries(t81_graph_algorithms_test PRIVATE t81_core)
 add_test(NAME t81_graph_algorithms_test COMMAND t81_graph_algorithms_test)
+
+# =============================================================================
+# Keep assert() live in test executables for every build type.
+# Many tests check results only with assert(); Release adds -DNDEBUG, which
+# would compile those checks away and let failing tests report success.
+# Library targets keep their normal build-type flags.
+# =============================================================================
+get_property(_t81_all_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
+foreach(_t81_tgt IN LISTS _t81_all_targets)
+  get_target_property(_t81_type ${_t81_tgt} TYPE)
+  if(NOT _t81_type STREQUAL "EXECUTABLE")
+    continue()
+  endif()
+  get_target_property(_t81_srcs ${_t81_tgt} SOURCES)
+  foreach(_t81_src IN LISTS _t81_srcs)
+    if(_t81_src MATCHES "(^|/)tests/")
+      target_compile_options(${_t81_tgt} PRIVATE $<IF:$<CXX_COMPILER_ID:MSVC>,/UNDEBUG,-UNDEBUG>)
+      break()
+    endif()
+  endforeach()
+endforeach()

@@ -208,8 +208,8 @@ void Debugger::print_registers() {
   std::cout << "Registers:\n";
   // Print common registers
   for (int i = 0; i < 9; ++i) {
-    std::cout << "  R" << std::setw(2) << std::left << i << ": " << state.contexts[0].registers[i]
-              << "\n";
+    // No alignment manipulators: std::left persisted on the stream and misaligned later output.
+    std::cout << "  R" << i << ": " << state.contexts[0].registers[i] << "\n";
   }
   // Print non-zero others
   for (int i = 9; i < 243; ++i) {

@@ -6,6 +6,7 @@ public:
   Verdict evaluate(const SyscallContext&) override {
     return {VerdictKind::Allow, "Default policy: allow all"};
   }
+  [[nodiscard]] bool wants_trace_reasons() const override { return false; }
 };
 
 class InstructionCountingEngine : public Engine {
@@ -20,6 +21,7 @@ public:
     }
     return {VerdictKind::Allow, "Instruction count within limit"};
   }
+  [[nodiscard]] bool wants_trace_reasons() const override { return false; }
 
 private:
   std::size_t _max_instructions;

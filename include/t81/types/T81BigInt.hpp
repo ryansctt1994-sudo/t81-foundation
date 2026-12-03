@@ -1019,8 +1019,18 @@ public:
           res.limbs_.clear();
           res.limbs_.push_back(a.negative_ ? -a.limbs_[0] : a.limbs_[0]);
           Limb rhs = b.negative_ ? -b.limbs_[0] : b.limbs_[0];
-          res.limbs_[0] = res.limbs_[0] + rhs;
-          res.negative_ = false;
+          Limb val = res.limbs_[0] + rhs;
+          // Store sign + magnitude, as the branch above does. Leaving a negative
+          // limb with negative_ == false produced a non-canonical value that
+          // to_string() and later arithmetic rejected (e.g. (-X) + (-Y) for
+          // operands close to the limb's capacity).
+          if (val.sign_trit() == Trit::N) {
+            res.negative_ = true;
+            res.limbs_[0] = -val;
+          } else {
+            res.negative_ = false;
+            res.limbs_[0] = val;
+          }
           res.normalize();
           return res;
         } catch (const std::overflow_error&) {

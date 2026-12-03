@@ -1,30 +1,24 @@
-import sys
 import os
-sys.path.append(os.path.join(os.getcwd(), 'build'))
+import sys
 
-try:
-    import t81_python
-    print("Successfully imported t81_python")
+import pytest
 
+for _p in ("build", os.path.join("build", "lib")):
+    sys.path.append(os.path.abspath(_p))
+t81_python = pytest.importorskip("t81_python", reason="t81_python bindings not built (requires pybind11)")
+
+
+def test_tensor_bindings_roundtrip():
     val1 = t81_python.T81Int(10)
     val2 = t81_python.T81Int(20)
-    res = val1 + val2
-    print(f"10 + 20 = {res}")
+    assert str(val1 + val2) == str(t81_python.T81Int(30))
 
     t1 = t81_python.Tensor1D3(t81_python.T81Int(5))
-    print(f"Tensor1D3 size: {t1.size()}")
-    print(f"Tensor1D3[0]: {t1[0]}")
+    assert t1.size() == 3
+    assert str(t1[0]) == str(t81_python.T81Int(5))
 
     t2 = t81_python.Tensor2D33(t81_python.T81Int(1))
     t2[1, 1] = t81_python.T81Int(42)
-    print(f"Tensor2D33[1,1]: {t2[1,1]}")
-
+    assert str(t2[1, 1]) == str(t81_python.T81Int(42))
     t3 = t2 + t2
-    print(f"Tensor2D33[1,1] + [1,1]: {t3[1,1]}")
-
-    print("Python bindings verification successful!")
-except Exception as e:
-    import traceback
-    traceback.print_exc()
-    print(f"Verification failed: {e}")
-    sys.exit(1)
+    assert str(t3[1, 1]) == str(t81_python.T81Int(84))

@@ -47,15 +47,20 @@ int main() {
             };
         }
 
+        fn nested_ok() -> Option[Result[Option[i32], T81String]] {
+            return Some(Ok(Some(5)));
+        }
+
         fn main() -> i32 {
+            let nested: Option[Result[Option[i32], T81String]] = nested_ok();
             let first: Option[i32] = Some(3);
             let second: Option[i32] = None;
             let ok_result: Result[i32, T81String] = Ok(10);
             let err_result: Result[i32, T81String] = Err("boom");
-            [[maybe_unused]] let first_total= option_match(first);
-            [[maybe_unused]] let second_total= option_match(second);
-            [[maybe_unused]] let ok_total= result_match(ok_result);
-            [[maybe_unused]] let err_total= result_match(err_result);
+            let first_total= option_match(first);
+            let second_total= option_match(second);
+            let ok_total= result_match(ok_result);
+            let err_total= result_match(err_result);
             return first_total + second_total + ok_total + err_total;
         }
     )";
