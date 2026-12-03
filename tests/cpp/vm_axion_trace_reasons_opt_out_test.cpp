@@ -46,13 +46,13 @@ t81::tisc::Program counted_loop() {
   using t81::tisc::Opcode;
   t81::tisc::Program p;
   p.insns = {
-      {Opcode::LoadImm, 1, 30, 0},       // 0
-      {Opcode::LoadImm, 2, 1, 0},        // 1
-      {Opcode::LoadImm, 3, 0, 0},        // 2
-      {Opcode::Sub, 1, 1, 2},            // 3
-      {Opcode::Cmp, 1, 3, 0},            // 4
-      {Opcode::JumpIfPositive, 3, 0, 0}, // 5
-      {Opcode::Halt, 0, 0, 0},           // 6
+      {Opcode::LoadImm, 1, 30, 0},        // 0
+      {Opcode::LoadImm, 2, 1, 0},         // 1
+      {Opcode::LoadImm, 3, 0, 0},         // 2
+      {Opcode::Sub, 1, 1, 2},             // 3
+      {Opcode::Cmp, 1, 3, 0},             // 4
+      {Opcode::JumpIfPositive, 3, 0, 0},  // 5
+      {Opcode::Halt, 0, 0, 0},            // 6
   };
   return p;
 }
