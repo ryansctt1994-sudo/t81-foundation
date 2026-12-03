@@ -5191,7 +5191,7 @@ private:
     }
     auto sys_ctx = t81::vm::internal::make_syscall_context(
         state_, state_.current_context, "t81vm", syscall, payload, prog_counter, opcode,
-        instruction_count_, instruction_count_override);
+        instruction_count_, instruction_count_override, axion_engine_->wants_trace_reasons());
     return axion_engine_->evaluate(sys_ctx);
   }
 

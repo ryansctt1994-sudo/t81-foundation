@@ -9,6 +9,11 @@ class Engine {
 public:
   virtual ~Engine() = default;
   virtual Verdict evaluate(const SyscallContext& context) = 0;
+  // Whether evaluate() reads SyscallContext::trace_reasons. Populating it copies a view of
+  // every prior axion_log entry on every step (O(steps^2) over a run), so engines that never
+  // inspect trace history should return false. Defaults to true to preserve behaviour for
+  // existing custom engines.
+  [[nodiscard]] virtual bool wants_trace_reasons() const { return true; }
 };
 
 std::unique_ptr<Engine> make_allow_all_engine();

@@ -17,7 +17,8 @@ t81::axion::SyscallContext make_syscall_context(const State& state, std::size_t 
                                                 std::string_view payload, std::size_t pc,
                                                 t81::tisc::Opcode opcode,
                                                 std::size_t instruction_count,
-                                                std::optional<std::size_t> instruction_override);
+                                                std::optional<std::size_t> instruction_override,
+                                                bool include_trace_reasons = true);
 
 std::string format_memory_access_reason(MemorySegmentKind kind, std::size_t addr, std::size_t size,
                                         std::string_view action);
