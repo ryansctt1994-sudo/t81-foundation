@@ -4106,6 +4106,7 @@ std::any SemanticAnalyzer::visit(const MatchExpr& expr) {
   bool structural_error = false;
   std::unordered_set<std::string> seen_variants;
   std::unordered_set<std::string> variants_with_no_guard;
+  std::unordered_set<std::string> unguarded_arm_shapes;
   std::vector<MatchMetadata::ArmInfo> arm_infos;
 
   for (const auto& arm : expr.arms) {
@@ -4123,7 +4124,19 @@ std::any SemanticAnalyzer::visit(const MatchExpr& expr) {
     if (name == "Err") saw_err = true;
     bool has_guard = arm.guard != nullptr;
     if (!has_guard) {
-      if (!variants_with_no_guard.insert(name).second) {
+      // Key duplicates on the pattern shape, not just the outer variant name:
+      // Nested(Data(v)) and Nested(Empty) cover different values. Bindings,
+      // tuples and records are catch-alls for their position.
+      std::function<std::string(const MatchPattern&)> pattern_key =
+          [&](const MatchPattern& pattern) -> std::string {
+        if (pattern.kind != MatchPattern::Kind::Variant) return "_";
+        std::string key(pattern.variant_name.lexeme);
+        if (pattern.variant_payload) key += "(" + pattern_key(*pattern.variant_payload) + ")";
+        return key;
+      };
+      variants_with_no_guard.insert(name);  // read by the exhaustiveness check below
+      const std::string arm_key = name + "/" + pattern_key(arm.pattern);
+      if (!unguarded_arm_shapes.insert(arm_key).second) {
         error(arm.keyword, "Duplicate match arm for '" + name + "' without a guard.");
         structural_error = true;
       }
